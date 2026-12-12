@@ -1,0 +1,52 @@
+
+> niyara-os@0.1.0 test
+> node --test tests/*.test.mjs
+
+TAP version 13
+# (node:799) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+# (Use `node --trace-warnings ...` to show where the warning was created)
+# Subtest: full multi-product order, partial payment, material reservation, ordered production, actual usage, dispatch, delivery and exports
+ok 1 - full multi-product order, partial payment, material reservation, ordered production, actual usage, dispatch, delivery and exports
+  ---
+  duration_ms: 46.505415
+  type: 'test'
+  ...
+# Subtest: cancellation releases stock, overpayments rejected and refunds bounded
+ok 2 - cancellation releases stock, overpayments rejected and refunds bounded
+  ---
+  duration_ms: 8.877049
+  type: 'test'
+  ...
+# Subtest: insufficient material prevents confirmation atomically; no negative stock
+ok 3 - insufficient material prevents confirmation atomically; no negative stock
+  ---
+  duration_ms: 6.505332
+  type: 'test'
+  ...
+# Subtest: duplicate request, validation, audit trail and persisted expense
+ok 4 - duplicate request, validation, audit trail and persisted expense
+  ---
+  duration_ms: 4.43545
+  type: 'test'
+  ...
+# Subtest: deployed worker denies missing identity; backend denies cross-origin writes
+ok 5 - deployed worker denies missing identity; backend denies cross-origin writes
+  ---
+  duration_ms: 2.958463
+  type: 'test'
+  ...
+# Subtest: concurrent confirmations cannot over-reserve
+ok 6 - concurrent confirmations cannot over-reserve
+  ---
+  duration_ms: 7.150505
+  type: 'test'
+  ...
+1..6
+# tests 6
+# suites 0
+# pass 6
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 140.702227

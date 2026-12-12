@@ -1,0 +1,33 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture,setup} from './fixture.mjs';
+
+test('bulk confirmation rolls back together; batch labour respects checklists and rework',async t=>{
+  const f=fixture();t.after(()=>f.DB.close());const {order,m}=await setup(f);
+  const a=await order(),b=await order();
+  const bulk={status:'confirmed',orders:[a,b].map(o=>({id:o.id,status:'draft'}))};
+  await f.call('stock',{kind:'adjustment',material_id:m.id,quantity:-15});
+  await f.call('bulk-orders',bulk,400);
+  let state=await f.call('state');
+  assert.ok(state.orders.every(o=>o.status==='draft'));
+  assert.equal(state.bulk_order_changes.length,0);
+  await f.call('stock',{kind:'purchase',material_id:m.id,quantity:5,cost:50});
+  await f.call('bulk-orders',bulk);
+  state=await f.call('state');
+  const stages=state.stages.filter(s=>s.position===0).slice(0,2);
+  const batch={name:'Petal preparation',stages:stages.map(s=>({stage_id:s.id,active_minutes:7}))};
+  await f.call('stage-assign',{stage_id:stages[0].id,assignee:'founder@example.test'});
+  const check=await f.call('stage-check',{stage_id:stages[1].id,description:'Inspect for moisture'});
+  const issue=await f.call('stage-note',{stage_id:stages[1].id,kind:'rework',note:'Replace bruised petal',active_minutes:3});
+  await f.call('production-batch',batch,400);
+  assert.equal((await f.call('state')).production_batches.length,0);
+  await f.call('stage-check-done',{check_id:check.id,done:true});
+  await f.call('production-batch',batch,400);
+  await f.call('stage-resolve',{record_id:issue.id});
+  await f.call('production-batch',batch);
+  state=await f.call('state');
+  assert.equal(state.production_batch_stages.length,2);
+  assert.equal(state.stages.reduce((n,s)=>n+s.active_minutes,0),14);
+  assert.equal(state.stage_records[0].active_minutes,3);
+  await f.call('stage-check-done',{check_id:check.id,done:false},400);
+});

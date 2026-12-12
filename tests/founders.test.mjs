@@ -1,0 +1,31 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {fixture,setup} from './fixture.mjs';
+import {handle} from '../worker/index.mjs';
+import {widgets} from '../worker/dashboard.mjs';
+
+test('founder dashboard and assignments use authenticated identity; edits preserve historical addresses',async t=>{
+  const f=fixture();t.after(()=>f.DB.close());
+  const {c,p}=await setup(f);
+  const profile={display_name:'Founder A',revision:0,widgets:widgets.map(widget=>({widget,visible:widget!=='stock',expanded:widget==='queue'}))};
+  await f.call('dashboard',profile);
+  await f.call('dashboard',profile,400);
+  const other=await handle(f.req('dashboard',{...profile,display_name:'Founder B'}),f.env,'other@example.test');
+  assert.equal(other.status,201);
+  const contact={customer_id:c.id,name:'Client',address:'Studio 1',revision:0,consent:false};
+  await f.call('customer-edit',contact);
+  await f.call('customer-edit',contact,400);
+  const draft={customer_id:c.id,source:'Direct',dispatch_date:'2027-01-10',delivery_date:'2027-01-13',assignee:'founder@example.test',items:[{product_id:p.id,quantity:1}]};
+  const o=await f.call('orders',draft);
+  await f.call('orders',{...draft,assignee:'unlisted@example.test'},400);
+  await f.call('orders',{...draft,delivery_date:'2027-01-05'},400);
+  await f.call('customer-edit',{...contact,address:'Studio 2',revision:1});
+  await f.call('customer-notes',{customer_id:c.id,order_id:o.id,kind:'Feedback',note:'Loved the flowers'});
+  await f.call('tasks',{customer_id:c.id,title:'Follow up',due_date:'2027-01-15',assignee:'founder@example.test'});
+  const s=await f.call('state');
+  assert.equal(s.order_contacts[0].address,'Studio 1');
+  assert.equal(s.customers[0].address,'Studio 2');
+  assert.equal(s.dashboard_widgets.filter(w=>w.founder===s.actor).length,widgets.length);
+  assert.equal(s.founder_profiles.length,2);
+  assert.equal(s.tasks[0].customer_id,c.id);
+});

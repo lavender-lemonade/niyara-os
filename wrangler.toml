@@ -1,0 +1,23 @@
+name = "niyara-os"
+main = "worker/index.mjs"
+compatibility_date = "2025-04-01"
+workers_dev = false
+preview_urls = false
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+run_worker_first = true
+not_found_handling = "single-page-application"
+[[d1_databases]]
+binding = "DB"
+database_name = "niyara-os"
+database_id = "00000000-0000-0000-0000-000000000000"
+migrations_dir = "migrations"
+[vars]
+ACCESS_TEAM_DOMAIN = ""
+ACCESS_AUD = ""
+FOUNDER_EMAILS = ""
+
+[[r2_buckets]]
+binding = "PHOTOS"
+bucket_name = "niyara-private-photos"
